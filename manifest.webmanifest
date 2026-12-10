@@ -1,28 +1,23 @@
 {
   "name": "QuietMind",
   "short_name": "QuietMind",
-  "description": "A gentler way to check in. Notice your days, not your streaks.",
-  "start_url": "./",
+  "description": "check in. be kind. A gentle, private daily mood check-in — no streaks, no guilt.",
+  "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#faf5ee",
-  "theme_color": "#3a3530",
-  "categories": ["health", "lifestyle", "productivity"],
+  "background_color": "#0b0d17",
+  "theme_color": "#0b0d17",
+  "categories": ["health", "lifestyle"],
   "lang": "en",
-  "dir": "ltr",
   "icons": [
-    {
-      "src": "logo1.png",
-      "sizes": "any",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "logo1.png",
-      "sizes": "any",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Check in", "url": "./#/" },
+    { "name": "Patterns", "url": "./#/patterns" },
+    { "name": "Breathe", "url": "./#/breathe" }
   ]
 }

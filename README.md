@@ -1,53 +1,90 @@
 # QuietMind
 
-A gentler way to check in. A working concept for a daily mood tracker that helps you notice patterns over time — without streaks, guilt notifications, or gamification.
+**check in. be kind.**
 
-🌿 **[Live demo](https://quietmind.vercel.app)** ← replace with your URL
+A gentle daily mood check-in that helps you notice patterns over time, with no streaks, guilt notifications or gamification. Everything stays on your device.
 
-
-## The idea
-
-Most mood apps treat your emotions like metrics to maximize — streaks to keep, scores to beat, days to "win." QuietMind treats them like moments to notice.
-
-- **No streaks** — skip a day, skip a week. Nothing breaks.
-- **One line, not a journal** — light enough to keep, meaningful enough to remember.
-- **Gentle nudges** — reminders are off by default and never guilt-driven.
-- **Patterns, not performance** — see how your weeks actually feel, without turning them into KPIs.
-- **Local-first** — your data lives in your browser, not on a server.
+This is **v2**. It rebuilds the [v1 prototype](https://quiet-mind.base44.app/) as a refined, dependency-free web app. It keeps everything v1 did, adds a lot more, and runs on a layered **parallax night sky**.
 
 ---
 
-## Features
+## What's inside
 
-| Feature | Description |
-|---|---|
-| 🌓 **Themes** | Light, dark, or auto (follows system). Toggles persist across sessions. |
-| 🔒 **PIN lock** | Optional 4-digit PIN protects entries on shared devices. |
-| 📱 **Installable** | Add to home screen on iOS/Android — works like a native app. |
-| 📊 **Mood graph** | 30-day line graph of your check-ins with hoverable tooltips. |
-| 💡 **Smart insights** | Auto-detects day-of-week patterns and trends over time. |
-| 📄 **PDF export** | Download any date range of entries (capped at how long you've used the app). |
-| 💾 **JSON export/import** | Backup or transfer your data manually. |
-| 🌑 **No servers** | Everything runs in your browser. No accounts, no analytics, no tracking. |
+### Today
+- Time-aware greeting (morning, afternoon, evening, night), with your name if you set one
+- Five moods: 😞 Rough · 😕 Low · 😌 Okay · 🙂 Good · 😊 Bright
+- One optional line (200 characters) about what shaped the day, with a different gentle prompt each day
+- **New:** optional tags (Sleep, Work, People, Movement, Nature, …)
+- Save, then update or remove today's check-in
+- Recent reflections, plus a quiet thought for the day
+- **New:** "Missed a day?" lets you add or edit a reflection for any past day, with no pressure to catch up
+- **New:** keyboard shortcuts: <kbd>1</kbd>–<kbd>5</kbd> pick a mood, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> saves
+
+### Patterns
+- Mood over time across **7, 30 or 90 days**, with an animated line, hover/tap tooltips and an average line
+- Average for the window and how many days were logged
+- Calendar with month navigation: tap any day to see, edit or add what you noted
+- **New:** at-a-glance stats (reflections, days with you, 30-day average, the mood you felt most)
+- **New:** gentle insights: weekly rhythms, lifting or heavier trends, and which tags seem to help or weigh
+- **New:** your mood mix (distribution), weekly rhythm (average by weekday) and "what shapes your days" (tags and their moods)
+- **New:** search all reflections and filter them by mood
+
+### Breathe (new)
+- Guided breathing orb with three patterns: **Calm** (4 in, 6 out), **Box** (4·4·4·4) and **4·7·8**
+- 1, 3 or 5 minute sessions, with gentle haptics on phones that support them
+
+### Settings
+- Theme: Dark (default), Light or **Auto** (follows your system)
+- **New:** turn the parallax sky on or off. It also respects *reduce motion*.
+- Gentle "just checking in" nudge. It only appears on days you haven't checked in, and you can dismiss it for the day.
+- **4-digit PIN lock** with an on-screen keypad. PINs are salted and SHA-256 hashed. You can change or turn off the PIN, lock the app on demand, and choose when it locks again.
+- Forgotten PIN? You can reset the app, which erases your data.
+- **Reflection report:** a PDF for windows of 1–7, 14, 30 or 90 days. Each window unlocks once you've used QuietMind for that long, as in v1. There is also a print view.
+- **Your data:** JSON backup export and import, CSV spreadsheet export, and clear everything
+- **New:** check-ins saved by the original QuietMind concept are migrated automatically
+
+### The parallax sky
+A fixed scene sits behind every page:
+- Twinkling stars drawn on canvas in three depth layers, with an occasional shooting star
+- Soft glows and drifting clouds (in the light theme)
+- A crescent moon, or a warm sun in the light theme
+- Three procedurally generated ridgelines with pines, plus mist
+
+Each layer moves at its own rate as you **scroll**. The hills sink and the moon rises, as if you were tilting your gaze upward. The layers also follow your **mouse**, or your **phone's tilt**. On the Today page the greeting drifts and fades as the check-in card slides up over it.
+
+### Also
+- Installable PWA that works offline (service worker and manifest with app shortcuts)
+- Responsive: a floating pill nav on desktop and a bottom tab bar on phones
+- Accessible: radio-group mood picker with arrow keys, focus rings, live regions and labelled controls
+- Local-first: no accounts, no servers, no analytics. Data lives in `localStorage`.
 
 ---
 
-## Try it
+## Run it
 
-1. Open the deployed site (or `index.html` locally).
-2. Set a PIN on first launch — or skip if you'd rather not.
-3. Pick a mood emoji, write one sentence about your day, hit save.
-4. Scroll down to see your point on the graph.
-5. Open settings (gear icon, top right) to export a PDF or change theme.
-
----
-
-## Run locally
-
-No build step. No dependencies to install. Just open `index.html` in any modern browser.
+There's no build step and nothing to install.
 
 ```bash
-# Optional: serve with a local server (recommended for the manifest to work)
-npx serve .
-# or
 python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>. Opening `index.html` directly also works, but the offline service worker only runs over `http(s)`.
+
+## Project layout
+
+```
+index.html            app shell: sky, nav, views, dialogs
+css/styles.css        themes, layout, components, parallax layers
+js/store.js           storage, dates, moods/tags, PIN hashing, migration
+js/sky.js             the parallax engine (stars, layers, scroll, pointer, tilt)
+js/charts.js          mood chart, mood mix, weekly rhythm
+js/report.js          PDF report (jsPDF) and print view
+js/app.js             router, Today / Patterns / Breathe / Settings, lock screen
+sw.js                 offline cache
+manifest.webmanifest  install metadata
+icons/                app icons
+```
+
+---
+
+QuietMind is a working concept, not a medical product. If you're struggling, please reach out to someone you trust or a local support line.

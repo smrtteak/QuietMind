@@ -1,419 +1,444 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#faf5ee" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: dark)" />
-<meta name="description" content="QuietMind — A gentler way to check in. Notice your days, not your streaks." />
-<title>QuietMind — A gentler way to check in</title>
+<meta name="theme-color" content="#0b0d17" id="metaTheme" />
+<meta name="description" content="QuietMind — check in. be kind. A gentle, private daily mood check-in. No streaks, no guilt." />
+<title>QuietMind — check in. be kind.</title>
 
-<!-- PWA manifest for "Add to Home Screen" -->
 <link rel="manifest" href="manifest.webmanifest" />
-
-<!-- iOS / Android home screen icons -->
-<link rel="apple-touch-icon" href="logo1.png" />
-<link rel="icon" type="image/png" href="logo1.png" />
-
-<!-- iOS PWA settings -->
+<link rel="icon" type="image/png" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="QuietMind" />
 <meta name="mobile-web-app-capable" content="yes" />
 
-<!-- Open Graph / social sharing -->
-<meta property="og:title" content="QuietMind — A gentler way to check in" />
-<meta property="og:description" content="Notice your days, not your streaks. A quiet daily check-in." />
-<meta property="og:image" content="logo1.png" />
+<meta property="og:title" content="QuietMind — check in. be kind." />
+<meta property="og:description" content="A gentle daily check-in. Notice your days, not your streaks." />
+<meta property="og:image" content="icons/icon-512.png" />
 <meta property="og:type" content="website" />
-<meta name="twitter:card" content="summary" />
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@300..600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..600&family=Outfit:wght@200..600&display=swap" rel="stylesheet" />
 
-<!-- jsPDF for PDF export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- Apply the saved theme before first paint so there is no flash -->
+<script>
+  (function () {
+    try {
+      var s = JSON.parse(localStorage.getItem('quietmind.v2.settings') || '{}');
+      var t = s.theme || 'dark';
+      if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      if (localStorage.getItem('quietmind.v2.pin')) document.documentElement.classList.add('locked-boot');
+    } catch (e) {}
+  })();
+</script>
 
-<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="locked">
+<body>
 
-<!-- ============== LOCK SCREEN ============== -->
-<div class="lock-screen" id="lockScreen">
-  <div class="lock-content">
-    <img src="logo1.png" alt="QuietMind" class="lock-logo" onerror="this.style.display='none'; document.getElementById('lockLogoFallback').style.display='flex';" />
-    <div class="lock-logo-fallback" id="lockLogoFallback">
-      <div class="logo-mark big"></div>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ================= PARALLAX SKY ================= -->
+<div class="sky" id="sky" aria-hidden="true">
+  <div class="sky-gradient"></div>
+  <canvas id="starfield"></canvas>
+  <div class="glow glow-a" data-depth="0.08" data-scroll="-0.05"></div>
+  <div class="glow glow-b" data-depth="0.12" data-scroll="-0.1"></div>
+  <div class="cloud cloud-a" data-depth="0.18" data-scroll="-0.12"></div>
+  <div class="cloud cloud-b" data-depth="0.28" data-scroll="-0.2"></div>
+  <div class="cloud cloud-c" data-depth="0.22" data-scroll="-0.16"></div>
+  <div class="celestial" data-depth="0.14" data-scroll="-0.22">
+    <div class="celestial-halo"></div>
+    <div class="celestial-body"></div>
+  </div>
+  <svg class="range range-far" data-depth="0.25" data-scroll="0.12" viewBox="0 0 1600 360" preserveAspectRatio="none"><path /></svg>
+  <svg class="range range-mid" data-depth="0.45" data-scroll="0.26" viewBox="0 0 1600 360" preserveAspectRatio="none"><path /></svg>
+  <div class="mist" data-depth="0.55" data-scroll="0.34"></div>
+  <svg class="range range-near" data-depth="0.8" data-scroll="0.45" viewBox="0 0 1600 360" preserveAspectRatio="none"><path /></svg>
+</div>
+
+<!-- ================= LOCK SCREEN ================= -->
+<div class="lock" id="lock" hidden>
+  <div class="lock-inner">
+    <div class="lock-moon" aria-hidden="true"></div>
+    <h1 class="lock-title">Welcome back.</h1>
+    <p class="lock-sub">Enter your PIN to open QuietMind.</p>
+    <div class="pinpad" id="lockPad"></div>
+    <button class="link-btn subtle" id="forgotPin" type="button">Forgot your PIN?</button>
+  </div>
+</div>
+
+<!-- ================= NAV ================= -->
+<header class="nav-wrap">
+  <nav class="nav" aria-label="Main">
+    <a href="#/" class="brand" aria-label="QuietMind home">
+      <span class="brand-moon" aria-hidden="true"></span>
+      <span class="brand-word">QuietMind<span class="brand-dot">.</span></span>
+    </a>
+    <div class="nav-links" role="list">
+      <a href="#/" data-route="today" role="listitem">Today</a>
+      <a href="#/patterns" data-route="patterns" role="listitem">Patterns</a>
+      <a href="#/breathe" data-route="breathe" role="listitem">Breathe</a>
+      <a href="#/settings" data-route="settings" role="listitem">Settings</a>
     </div>
-    <h1 class="lock-title">QuietMind</h1>
-    <p class="lock-subtitle">A gentler way to check in.</p>
-    <div class="lock-pin-area">
-      <input type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" class="lock-pin-input" id="lockPinInput" placeholder="••••" autocomplete="off" />
-      <button class="lock-submit" id="lockSubmit" aria-label="Unlock">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    <div class="nav-actions">
+      <button class="icon-btn" id="themeQuick" type="button" aria-label="Toggle light and dark">
+        <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+      <button class="icon-btn" id="lockNow" type="button" aria-label="Lock now" hidden>
+        <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       </button>
     </div>
-    <p class="lock-hint" id="lockHint">Set a PIN to keep your entries private</p>
-    <button class="lock-skip" id="lockSkip">Skip — use without a PIN</button>
-  </div>
-</div>
+  </nav>
+</header>
 
-<!-- ============== MAIN APP ============== -->
-<div class="app" id="app" style="display:none;">
-
-<div class="bg-layer">
-  <div class="blob blob-1" data-speed="0.2"></div>
-  <div class="blob blob-2" data-speed="0.35"></div>
-  <div class="blob blob-3" data-speed="0.15"></div>
-  <div class="blob blob-4" data-speed="0.5"></div>
-</div>
-
-<nav>
-  <div class="logo">
-    <img src="logo1.png" alt="" class="nav-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';" />
-    <span class="logo-fallback" style="display:none;">
-      <span class="logo-mark"></span>
-      <span>QuietMind</span>
-    </span>
-    <span class="logo-text-only">QuietMind</span>
-  </div>
-  <div class="nav-links">
-    <a href="#philosophy">Philosophy</a>
-    <a href="#checkin">Check-in</a>
-    <a href="#trends">Patterns</a>
-    <a href="#privacy">Privacy</a>
-  </div>
-  <div class="nav-actions">
-    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
-      <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-      <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
-    <button class="icon-btn" id="settingsBtn" aria-label="Settings">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
-    <button class="icon-btn" id="lockBtn" aria-label="Lock app" title="Lock">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-    </button>
-  </div>
+<!-- mobile tab bar -->
+<nav class="tabbar" aria-label="Main (mobile)">
+  <a href="#/" data-route="today"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2"/><circle cx="12" cy="12" r="4"/></svg><span>Today</span></a>
+  <a href="#/patterns" data-route="patterns"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8"/><path d="M14 7h6v6"/></svg><span>Patterns</span></a>
+  <a href="#/breathe" data-route="breathe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Breathe</span></a>
+  <a href="#/settings" data-route="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></a>
 </nav>
 
-<!-- ============== SETTINGS PANEL ============== -->
-<div class="settings-panel" id="settingsPanel">
-  <div class="settings-content">
-    <div class="settings-header">
-      <h2>Settings</h2>
-      <button class="icon-btn" id="settingsClose" aria-label="Close">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+<main id="main" tabindex="-1">
+
+  <!-- ================= TODAY ================= -->
+  <section class="view" id="view-today" data-view="today">
+    <div class="nudge" id="nudge" hidden role="status">
+      <span class="nudge-leaf" aria-hidden="true">🌿</span>
+      <p><strong>Just checking in</strong> — no pressure. A quiet moment whenever you're ready.</p>
+      <button class="icon-btn small" id="nudgeClose" type="button" aria-label="Dismiss for today">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
 
-    <div class="settings-section">
-      <h3>Appearance</h3>
-      <div class="setting-row">
+    <div class="hero" id="hero">
+      <p class="eyebrow" id="todayDate">Today</p>
+      <h1 class="hero-title"><span id="greeting">Good evening</span><span class="hero-name" id="greetName"></span>.</h1>
+      <p class="hero-tag">check in. be kind.</p>
+      <a class="scroll-cue" href="#checkinCard" aria-label="Scroll to check-in"><span></span></a>
+    </div>
+
+    <article class="card checkin reveal" id="checkinCard">
+      <header class="card-head">
         <div>
-          <strong>Theme</strong>
-          <p style="margin:0; font-size:0.85rem; color:var(--ink-soft);">Light, dark, or follow your system</p>
+          <h2 class="card-title">How does today feel?</h2>
+          <p class="card-sub">Pick whatever's true right now — no wrong answer.</p>
         </div>
-        <div class="theme-pills">
-          <button class="theme-pill" data-theme="light">Light</button>
-          <button class="theme-pill" data-theme="dark">Dark</button>
-          <button class="theme-pill" data-theme="auto">Auto</button>
+      </header>
+
+      <div class="moods" id="todayMoods" role="radiogroup" aria-label="Mood"></div>
+
+      <label class="field-label" for="todayNote">What's one thing that shaped today? <span class="muted">· optional</span></label>
+      <div class="note-wrap">
+        <textarea id="todayNote" maxlength="200" rows="3" placeholder="A walk after lunch, a hard call, the light through the window…"></textarea>
+        <span class="counter" id="todayCount">0/200</span>
+      </div>
+
+      <p class="field-label">What was part of it? <span class="muted">· optional</span></p>
+      <div class="tags" id="todayTags"></div>
+
+      <footer class="card-foot">
+        <p class="status" id="todayStatus">Choose a mood to save.</p>
+        <div class="foot-actions">
+          <button class="btn ghost small" id="todayDelete" type="button" hidden>Remove</button>
+          <button class="btn primary" id="todaySave" type="button" disabled>Save</button>
         </div>
-      </div>
+      </footer>
+      <p class="kbd-hint">Tip: press <kbd>1</kbd>–<kbd>5</kbd> to pick a mood, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to save.</p>
+    </article>
+
+    <div class="duo reveal">
+      <a class="mini-card" href="#/breathe">
+        <span class="mini-icon breathe-icon" aria-hidden="true"></span>
+        <span><strong>Need a minute?</strong><br><span class="muted">A short breathing pause.</span></span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <button class="mini-card" id="addPast" type="button">
+        <span class="mini-icon" aria-hidden="true">🗓️</span>
+        <span><strong>Missed a day?</strong><br><span class="muted">Add a past reflection — no catching up required.</span></span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </button>
     </div>
 
-    <div class="settings-section">
-      <h3>Privacy</h3>
-      <div class="setting-row">
-        <div>
-          <strong>PIN lock</strong>
-          <p style="margin:0; font-size:0.85rem; color:var(--ink-soft);" id="pinStatus">No PIN set</p>
-        </div>
-        <div style="display:flex; gap:0.5rem;">
-          <button class="footer-btn" id="setPinBtn">Set PIN</button>
-          <button class="footer-btn" id="removePinBtn" style="display:none;">Remove PIN</button>
-        </div>
+    <section class="recent reveal" id="recentWrap" hidden>
+      <div class="section-head">
+        <h2 class="section-title">Recent reflections</h2>
+        <a class="link" href="#/patterns">All patterns →</a>
       </div>
+      <ul class="entry-list" id="recentList"></ul>
+    </section>
+
+    <p class="quote reveal" id="quote"></p>
+  </section>
+
+  <!-- ================= PATTERNS ================= -->
+  <section class="view" id="view-patterns" data-view="patterns" hidden>
+    <div class="page-head">
+      <h1 class="page-title">Patterns</h1>
+      <p class="page-sub" id="patternsSub">A gentle look at how your days have been.</p>
     </div>
 
-    <div class="settings-section">
-      <h3>Export your check-ins</h3>
-      <p style="font-size:0.9rem; color:var(--ink-soft); margin-bottom:1rem;">Generate a PDF of any range of your entries. Useful for sharing with a therapist, or just keeping a copy.</p>
-
-      <div class="export-row">
-        <label for="exportDays">How many days back?</label>
-        <div class="slider-row">
-          <input type="range" id="exportDays" min="1" max="30" value="7" />
-          <span class="slider-value" id="exportDaysValue">7 days</span>
-        </div>
-        <p class="export-limit" id="exportLimit">You have <strong id="exportAvailable">0</strong> days of check-ins available.</p>
-      </div>
-
-      <button class="btn-primary" id="exportPdfBtn" style="margin-top:1rem;">Download PDF</button>
+    <div class="empty card reveal" id="patternsEmpty" hidden>
+      <div class="empty-moon" aria-hidden="true"></div>
+      <h2 class="card-title">Nothing here yet — and that's okay.</h2>
+      <p class="card-sub">Your patterns will start to appear after your first check-in.</p>
+      <a class="btn primary" href="#/">Check in now</a>
     </div>
 
-    <div class="settings-section">
-      <h3>Data</h3>
-      <div class="data-buttons">
-        <button class="footer-btn" id="exportJsonBtn">Export JSON</button>
-        <button class="footer-btn" id="importJsonBtn">Import JSON</button>
-        <input type="file" id="importFile" accept="application/json" style="display:none;">
-        <button class="footer-btn danger" id="clearBtn">Clear all data</button>
-      </div>
-    </div>
+    <div id="patternsBody">
+      <div class="stats reveal" id="stats"></div>
 
-    <div class="settings-section">
-      <h3>About</h3>
-      <p style="font-size:0.9rem; color:var(--ink-soft); margin:0;">QuietMind · A working concept, not a real product.<br>Your data stays on your device.</p>
-    </div>
-  </div>
-</div>
+      <article class="card reveal">
+        <header class="card-head">
+          <h2 class="card-title">Mood over time</h2>
+          <div class="seg" role="tablist" aria-label="Range" id="rangeSeg">
+            <button role="tab" data-range="7" class="active" aria-selected="true">7 days</button>
+            <button role="tab" data-range="30" aria-selected="false">30 days</button>
+            <button role="tab" data-range="90" aria-selected="false">90 days</button>
+          </div>
+        </header>
+        <div class="chart" id="chart"></div>
+        <p class="chart-foot" id="chartFoot"></p>
+      </article>
 
-<section class="hero">
-  <div class="floating-shapes">
-    <svg class="shape shape-1" data-speed="-0.3" width="80" height="80" viewBox="0 0 80 80">
-      <circle cx="40" cy="40" r="30" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4"/>
-      <circle cx="40" cy="40" r="12" fill="currentColor" opacity="0.6"/>
-    </svg>
-    <svg class="shape shape-2" data-speed="0.4" width="100" height="100" viewBox="0 0 100 100">
-      <path d="M 50 10 Q 80 30 70 60 T 30 80 Q 10 50 30 30 T 50 10" fill="none" stroke="currentColor" stroke-width="1.5"/>
-    </svg>
-    <svg class="shape shape-3" data-speed="-0.2" width="60" height="60" viewBox="0 0 60 60">
-      <path d="M 30 5 L 55 50 L 5 50 Z" fill="none" stroke="currentColor" stroke-width="1.2"/>
-    </svg>
-    <svg class="shape shape-4" data-speed="0.5" width="90" height="90" viewBox="0 0 90 90">
-      <circle cx="45" cy="45" r="35" fill="none" stroke="currentColor" stroke-width="1" opacity="0.5"/>
-      <circle cx="45" cy="45" r="20" fill="currentColor" opacity="0.3"/>
-    </svg>
-  </div>
+      <article class="card insight reveal" id="insightCard">
+        <span class="insight-icon" id="insightIcon">🌱</span>
+        <p id="insightText"></p>
+      </article>
 
-  <span class="hero-eyebrow">A gentler way to check in</span>
-  <h1>Notice your days, <em>not your</em> streaks.</h1>
-  <p>A quiet daily check-in that helps you see patterns over time — without the guilt, the gamification, or the pressure to be consistent.</p>
-  <div class="hero-ctas">
-    <a href="#checkin" class="btn-primary">Try it now</a>
-    <a href="#philosophy" class="btn-secondary">How it works</a>
-  </div>
-
-  <div class="scroll-hint">
-    <span>Scroll</span>
-    <div class="scroll-line"></div>
-  </div>
-</section>
-
-<section class="philosophy" id="philosophy">
-  <div class="container">
-    <span class="section-eyebrow reveal">The philosophy</span>
-    <h2 class="section-title reveal reveal-delay-1">Built for self-awareness, not self-optimization.</h2>
-    <p class="section-lead reveal reveal-delay-2">Most apps treat your mood like a metric to maximize. We treat it like a moment to notice.</p>
-
-    <div class="philosophy-grid">
-      <div class="principle reveal reveal-delay-1">
-        <div class="principle-icon" style="background: var(--peach);">🌿</div>
-        <h3>No streaks, ever</h3>
-        <p>Skip a day, skip a week. Nothing breaks. The app doesn't track your "consistency" — because rest isn't failure.</p>
-      </div>
-      <div class="principle reveal reveal-delay-2">
-        <div class="principle-icon" style="background: var(--lavender);">💬</div>
-        <h3>One line, not a journal</h3>
-        <p>Just one sentence on what shaped your day. Light enough to keep, meaningful enough to remember.</p>
-      </div>
-      <div class="principle reveal reveal-delay-3">
-        <div class="principle-icon" style="background: var(--sage);">🔕</div>
-        <h3>Gentle by default</h3>
-        <p>Reminders are optional, dismissible, and never guilt-driven. Silence is a feature, not a bug.</p>
-      </div>
-      <div class="principle reveal reveal-delay-1">
-        <div class="principle-icon" style="background: var(--coral);">📊</div>
-        <h3>Patterns, not performance</h3>
-        <p>See how your weeks actually feel. Notice trends without turning them into KPIs.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<svg class="wave-divider" viewBox="0 0 1440 80" preserveAspectRatio="none">
-  <path d="M 0 40 Q 360 10 720 40 T 1440 40 L 1440 80 L 0 80 Z" fill="rgba(200, 184, 214, 0.15)"/>
-</svg>
-
-<section class="checkin" id="checkin">
-  <div class="container">
-    <span class="section-eyebrow reveal">The daily check-in</span>
-    <h2 class="section-title reveal reveal-delay-1">A 30-second pause.</h2>
-    <p class="section-lead reveal reveal-delay-2">Open the app. Pick how today feels. Write one sentence. Close it. That's it.</p>
-
-    <div class="checkin-layout">
-      <div class="reveal reveal-delay-1">
-        <h3 style="font-size: 1.6rem; margin-bottom: 1rem;">A 5-point scale, not a number</h3>
-        <p style="color: var(--ink-soft); margin-bottom: 1.5rem;">We use color and shape, not "rate your mood from 1 to 5." It feels less like filling out a form and more like noticing how you actually are.</p>
-        <ul style="list-style: none; color: var(--ink-soft); line-height: 2.2;">
-          <li>🌑 <strong style="color: var(--ink);">Heavy</strong> — for the days that weigh on you</li>
-          <li>🌫️ <strong style="color: var(--ink);">Quiet</strong> — flat, low-energy, muted</li>
-          <li>🌤️ <strong style="color: var(--ink);">Steady</strong> — okay, neither here nor there</li>
-          <li>🌸 <strong style="color: var(--ink);">Soft</strong> — gentle warmth, content</li>
-          <li>☀️ <strong style="color: var(--ink);">Bright</strong> — genuinely good</li>
-        </ul>
-        <p style="margin-top: 1.5rem; color: var(--ink-soft); font-style: italic;">Try it now — pick a mood and write something. Your entry will appear in the graph below.</p>
+      <div class="grid-2">
+        <article class="card reveal">
+          <h2 class="card-title">Mood mix</h2>
+          <p class="card-sub">How your days have felt, all time.</p>
+          <div class="mix" id="mix"></div>
+        </article>
+        <article class="card reveal">
+          <h2 class="card-title">Weekly rhythm</h2>
+          <p class="card-sub">Average mood by day of the week.</p>
+          <div class="rhythm" id="rhythm"></div>
+        </article>
       </div>
 
-      <div class="reveal reveal-delay-2">
-        <div class="phone-mockup">
-          <div class="phone-screen">
-            <div class="phone-notch"></div>
-            <div class="phone-floating-blob"></div>
-            <div class="phone-date" id="phoneDate">Today</div>
-            <div class="phone-greeting">How are <em>you</em>, really?</div>
-            <div class="phone-subgreeting" id="phoneSubgreeting">Pick what fits today</div>
-            <div class="mood-selector" id="moodSelector">
-              <button class="mood-btn" data-mood="1">🌑</button>
-              <button class="mood-btn" data-mood="2">🌫️</button>
-              <button class="mood-btn active" data-mood="3">�️</button>
-              <button class="mood-btn" data-mood="4">�</button>
-              <button class="mood-btn" data-mood="5">�️</button>
-            </div>
-            <textarea class="phone-input" id="phoneInput" placeholder="What's one thing that shaped today?"></textarea>
-            <button class="phone-save" id="phoneSave">Save quietly</button>
+      <article class="card reveal" id="tagCard" hidden>
+        <h2 class="card-title">What shapes your days</h2>
+        <p class="card-sub">The things you tagged, and how those days tended to feel.</p>
+        <div class="tag-insights" id="tagInsights"></div>
+      </article>
+
+      <article class="card reveal">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">Calendar</h2>
+            <p class="card-sub">Tap any day to see what you noted.</p>
+          </div>
+        </header>
+        <div class="cal-head">
+          <h3 class="cal-month" id="calMonth"></h3>
+          <div class="cal-nav">
+            <button class="icon-btn" id="calPrev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+            <button class="btn ghost small" id="calToday" type="button">Today</button>
+            <button class="icon-btn" id="calNext" type="button" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
         </div>
-      </div>
+        <div class="cal-grid cal-dow" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+        <div class="cal-grid" id="calGrid" role="grid"></div>
+        <div class="day-detail" id="dayDetail" hidden></div>
+      </article>
+
+      <article class="card reveal">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">All reflections</h2>
+            <p class="card-sub">Search what you've written.</p>
+          </div>
+        </header>
+        <div class="filters">
+          <div class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="search" placeholder="Search notes and tags…" aria-label="Search reflections" />
+          </div>
+          <div class="chips" id="moodFilter" aria-label="Filter by mood"></div>
+        </div>
+        <ul class="entry-list" id="allList"></ul>
+        <button class="btn ghost wide" id="moreBtn" type="button" hidden>Show more</button>
+      </article>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="trends" id="trends">
-  <div class="container">
-    <span class="section-eyebrow reveal">Patterns over time</span>
-    <h2 class="section-title reveal reveal-delay-1">See your weeks, not your stats.</h2>
-    <p class="section-lead reveal reveal-delay-2">A simple, glanceable view of how the last days and weeks have actually felt. Tap any day to see the one-liner you wrote.</p>
+  <!-- ================= BREATHE ================= -->
+  <section class="view" id="view-breathe" data-view="breathe" hidden>
+    <div class="page-head center">
+      <h1 class="page-title">Breathe</h1>
+      <p class="page-sub">A minute for yourself. Follow the circle.</p>
+    </div>
 
-    <div class="trends-graph reveal reveal-delay-3">
-      <div class="graph-header">
-        <h3 style="font-size: 1.2rem;" id="graphTitle">Your last 30 days</h3>
-        <div class="graph-tabs">
-          <button class="graph-tab" data-range="7">Week</button>
-          <button class="graph-tab active" data-range="30">Month</button>
-          <button class="graph-tab" data-range="90">3 months</button>
+    <article class="card breathe-card">
+      <div class="seg center" id="breathPatterns" role="tablist" aria-label="Breathing pattern"></div>
+      <p class="breath-desc" id="breathDesc"></p>
+
+      <div class="orb-wrap">
+        <div class="orb-ring" aria-hidden="true"></div>
+        <div class="orb" id="orb"></div>
+        <div class="orb-text">
+          <span class="orb-phase" id="orbPhase" aria-live="polite">Ready</span>
+          <span class="orb-count" id="orbCount"></span>
         </div>
       </div>
 
-      <div class="graph-svg-wrap" id="graphWrap">
-        <svg viewBox="0 0 800 280" width="100%" height="100%" id="moodGraph" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#e8a491" stop-opacity="0.4"/>
-              <stop offset="100%" stop-color="#e8a491" stop-opacity="0"/>
-            </linearGradient>
-            <linearGradient id="strokeGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#c8b8d6"/>
-              <stop offset="50%" stop-color="#e8a491"/>
-              <stop offset="100%" stop-color="#b8c9b1"/>
-            </linearGradient>
-          </defs>
-
-          <g stroke="rgba(128,128,128,0.15)" stroke-width="1">
-            <line x1="0" y1="50" x2="800" y2="50"/>
-            <line x1="0" y1="100" x2="800" y2="100"/>
-            <line x1="0" y1="150" x2="800" y2="150"/>
-            <line x1="0" y1="200" x2="800" y2="200"/>
-            <line x1="0" y1="250" x2="800" y2="250"/>
-          </g>
-
-          <g font-family="Inter" font-size="10" fill="currentColor" opacity="0.5">
-            <text x="5" y="54">bright</text>
-            <text x="5" y="154">steady</text>
-            <text x="5" y="254">heavy</text>
-          </g>
-
-          <path id="graphArea" d="" fill="url(#lineGrad)"/>
-          <path id="graphLine" d="" fill="none" stroke="url(#strokeGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-          <g id="graphPoints"></g>
-
-          <g font-family="Inter" font-size="10" fill="currentColor" opacity="0.5" text-anchor="middle" id="xLabels"></g>
-        </svg>
-        <div class="graph-tooltip" id="graphTooltip"></div>
+      <div class="breath-controls">
+        <div class="seg small" id="breathLength" role="tablist" aria-label="Session length">
+          <button data-min="1" role="tab">1 min</button>
+          <button data-min="3" role="tab" class="active">3 min</button>
+          <button data-min="5" role="tab">5 min</button>
+        </div>
+        <button class="btn primary" id="breathStart" type="button">Begin</button>
       </div>
+      <p class="breath-progress" id="breathProgress"></p>
+    </article>
+  </section>
 
-      <div id="graphEmpty" class="empty-state" style="display:none;">
-        <div class="empty-state-icon">�</div>
-        <p>Your graph will appear here once you save your first check-in.</p>
-      </div>
-
-      <div class="insight" id="insight" style="display:none;">
-        <span class="insight-icon" id="insightIcon">🌤️</span>
-        <span id="insightText"></span>
-      </div>
+  <!-- ================= SETTINGS ================= -->
+  <section class="view" id="view-settings" data-view="settings" hidden>
+    <div class="page-head">
+      <h1 class="page-title">Settings</h1>
+      <p class="page-sub">Make QuietMind yours.</p>
     </div>
-  </div>
-</section>
 
-<svg class="wave-divider" viewBox="0 0 1440 80" preserveAspectRatio="none">
-  <path d="M 0 40 Q 360 70 720 40 T 1440 40 L 1440 80 L 0 80 Z" fill="rgba(184, 201, 177, 0.12)"/>
-</svg>
+    <article class="card setting reveal">
+      <div class="setting-head">
+        <span class="s-icon"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        <div><h2 class="card-title">Appearance</h2><p class="card-sub">Dark is the default. Light is a softer, quieter version.</p></div>
+      </div>
+      <div class="row">
+        <span>Theme</span>
+        <div class="seg" id="themeSeg" role="radiogroup" aria-label="Theme">
+          <button data-theme="dark" role="radio">Dark</button>
+          <button data-theme="light" role="radio">Light</button>
+          <button data-theme="auto" role="radio">Auto</button>
+        </div>
+      </div>
+      <div class="row">
+        <div><span>Parallax sky</span><p class="row-sub">Layers of sky and hills that drift as you scroll and move.</p></div>
+        <button class="switch" id="parallaxSwitch" role="switch" aria-checked="true" aria-label="Parallax sky"><span></span></button>
+      </div>
+    </article>
 
-<section class="reminders" id="reminders">
-  <div class="container">
-    <span class="section-eyebrow reveal">Reminders, gently</span>
-    <h2 class="section-title reveal reveal-delay-1" style="margin-left:auto;margin-right:auto;">Reminders, but <em>quiet</em>.</h2>
-    <p class="section-lead reveal reveal-delay-2" style="margin-left:auto;margin-right:auto;">Other apps punish you for missing a day. We don't even mention it. Reminders are off by default, and when they're on, they're easy to ignore.</p>
+    <article class="card setting reveal">
+      <div class="setting-head">
+        <span class="s-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+        <div><h2 class="card-title">You</h2><p class="card-sub">Optional. Only used for the greeting.</p></div>
+      </div>
+      <div class="row">
+        <label for="nameInput">What should we call you?</label>
+        <input class="text-input" id="nameInput" maxlength="24" placeholder="Your name" autocomplete="given-name" />
+      </div>
+    </article>
 
-    <div class="notif-grid reveal reveal-delay-3">
-      <div class="notif notif-good">
-        <div class="notif-header"><span class="notif-title">QuietMind</span><span>8:00 pm</span></div>
-        <div class="notif-body">Just checking in — no pressure. Hope your day was okay. 🌿</div>
+    <article class="card setting reveal">
+      <div class="setting-head">
+        <span class="s-icon"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+        <div><h2 class="card-title">Gentle nudges</h2><p class="card-sub">A soft, dismissible reminder — never a streak or a guilt trip.</p></div>
       </div>
-      <div class="notif notif-bad">
-        <div class="notif-header"><span class="notif-title">QuietMind</span><span>8:00 pm</span></div>
-        <div class="notif-body">You missed your check-in yesterday! Don't break your streak!</div>
+      <div class="row">
+        <div><span>Show "just checking in" nudge</span><p class="row-sub">Only appears on a day you haven't checked in.</p></div>
+        <button class="switch" id="nudgeSwitch" role="switch" aria-checked="false" aria-label="Show nudge"><span></span></button>
       </div>
-      <div class="notif notif-good">
-        <div class="notif-header"><span class="notif-title">QuietMind</span><span>9:00 pm</span></div>
-        <div class="notif-body">A quiet moment whenever you're ready. No rush.</div>
+    </article>
+
+    <article class="card setting reveal">
+      <div class="setting-head">
+        <span class="s-icon"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <div><h2 class="card-title">PIN lock</h2><p class="card-sub">Keep your reflections private on this device.</p></div>
       </div>
-      <div class="notif notif-bad">
-        <div class="notif-header"><span class="notif-title">QuietMind</span><span>9:00 pm</span></div>
-        <div class="notif-body">🔥 You're on a 14-day streak! Don't lose it now!</div>
+      <div id="pinArea"></div>
+    </article>
+
+    <article class="card setting reveal">
+      <div class="setting-head">
+        <span class="s-icon"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/></svg></span>
+        <div><h2 class="card-title">Reflection report</h2><p class="card-sub">Download a gentle PDF of your recent check-ins — for you, or someone you trust.</p></div>
       </div>
+      <p class="report-note" id="reportNote"></p>
+      <div class="chips" id="reportWindows" role="radiogroup" aria-label="Report window"></div>
+      <p class="report-hint" id="reportHint"></p>
+      <div class="row-actions">
+        <button class="btn primary" id="reportPdf" type="button">Download PDF</button>
+        <button class="btn ghost" id="reportPrint" type="button">Print view</button>
+      </div>
+    </article>
+
+    <article class="card setting reveal">
+      <div class="setting-head">
+        <span class="s-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+        <div><h2 class="card-title">Your data</h2><p class="card-sub">Back up, move to another device, or start fresh.</p></div>
+      </div>
+      <div class="row-actions wrap">
+        <button class="btn ghost" id="exportJson" type="button">Export backup (JSON)</button>
+        <button class="btn ghost" id="exportCsv" type="button">Export spreadsheet (CSV)</button>
+        <button class="btn ghost" id="importJson" type="button">Import backup</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
+        <button class="btn danger" id="clearAll" type="button">Clear everything</button>
+      </div>
+    </article>
+
+    <p class="foot-note">Your data lives only on this device. · check in. be kind.<br><span class="muted">QuietMind v2</span></p>
+  </section>
+</main>
+
+<!-- ================= MODALS ================= -->
+<dialog class="modal" id="editor" aria-labelledby="editorTitle">
+  <form method="dialog" class="modal-inner" id="editorForm">
+    <header class="modal-head">
+      <div>
+        <h2 class="card-title" id="editorTitle">Reflection</h2>
+        <p class="card-sub" id="editorSub"></p>
+      </div>
+      <button class="icon-btn" value="cancel" type="submit" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </header>
+    <label class="field-label" for="editorDate" id="editorDateLabel">Day</label>
+    <input type="date" class="text-input" id="editorDate" />
+    <div class="moods compact" id="editorMoods" role="radiogroup" aria-label="Mood"></div>
+    <label class="field-label" for="editorNote">What shaped that day? <span class="muted">· optional</span></label>
+    <div class="note-wrap">
+      <textarea id="editorNote" maxlength="200" rows="3"></textarea>
+      <span class="counter" id="editorCount">0/200</span>
     </div>
-  </div>
-</section>
-
-<section class="privacy" id="privacy">
-  <div class="container">
-    <div class="privacy-layout">
-      <div class="reveal">
-        <span class="section-eyebrow">Your data, your device</span>
-        <h2 class="section-title">Local-first. Always.</h2>
-        <p class="section-lead">Your check-ins live on your device, in your browser's local storage. Not on our servers, not in some training dataset, not in a cloud. If you clear your browser data, your entries go with it.</p>
-        <p style="color: var(--ink-soft);">Optional PIN lock keeps entries private if someone else picks up your phone.</p>
+    <div class="tags" id="editorTags"></div>
+    <footer class="card-foot">
+      <button class="btn danger ghost small" id="editorDelete" type="button">Delete</button>
+      <div class="foot-actions">
+        <button class="btn ghost" value="cancel" type="submit">Cancel</button>
+        <button class="btn primary" id="editorSave" type="button">Save</button>
       </div>
+    </footer>
+  </form>
+</dialog>
 
-      <div class="device-illustration reveal reveal-delay-2">
-        <div class="orbit orbit-2"><div class="orbit-dot orbit-dot-2"></div></div>
-        <div class="orbit orbit-1"><div class="orbit-dot"></div></div>
-        <div class="lock-circle">🔒</div>
-      </div>
-    </div>
-  </div>
-</section>
+<dialog class="modal small" id="confirm" aria-labelledby="confirmTitle">
+  <form method="dialog" class="modal-inner">
+    <h2 class="card-title" id="confirmTitle">Are you sure?</h2>
+    <p class="card-sub" id="confirmText"></p>
+    <footer class="card-foot end">
+      <button class="btn ghost" value="no" type="submit">Cancel</button>
+      <button class="btn danger" value="yes" type="submit" id="confirmYes">Confirm</button>
+    </footer>
+  </form>
+</dialog>
 
-<section class="cta" id="cta">
-  <div class="container">
-    <h2 class="reveal">A gentler way<br>to know yourself.</h2>
-    <p class="reveal reveal-delay-1">This is a working prototype — scroll up, save a check-in, and watch it appear in your graph. Use it as often as feels right.</p>
-    <p class="reveal reveal-delay-2" style="font-size: 0.95rem; color: var(--ink-faint); font-style: italic;">No login. No cloud. Just you and your browser.</p>
-  </div>
-</section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<footer>
-  <p style="margin-bottom: 1rem;">© 2025 QuietMind · A working concept, not a real product</p>
-  <p><a href="#" id="openSettingsLink">Settings</a> · <a href="#privacy">Privacy</a></p>
-</footer>
-
-<div class="toast" id="toast"></div>
-
-</div><!-- /.app -->
-
-<script src="app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/sky.js" defer></script>
+<script src="js/charts.js" defer></script>
+<script src="js/report.js" defer></script>
+<script src="js/app.js" defer></script>
 </body>
 </html>
