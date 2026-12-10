@@ -85,6 +85,7 @@ Then open <http://localhost:8000>. Opening `index.html` directly also works, but
 2. In Vercel, open the project, go to **Settings → Environment Variables** and add:
    - `GEMINI_API_KEY`: your key (required)
    - `GEMINI_MODEL`: optional, defaults to `gemini-3.8-flash`
+   - `GEMINI_FALLBACK_MODELS`: optional, comma-separated models to try when the main one is overloaded (default `gemini-3.6-flash,gemini-2.5-flash`)
 3. Redeploy. Without a key, the Talk page explains that the companion isn't switched on yet.
 
 To test locally with the function, run `vercel dev` instead of a static server.

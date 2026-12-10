@@ -3,10 +3,16 @@
    Environment Variables:
      GEMINI_API_KEY   (required)  your Google AI Studio key
      GEMINI_MODEL     (optional)  defaults to gemini-3.8-flash
+     GEMINI_FALLBACK_MODELS (optional) comma-separated, used when the main
+                      model is overloaded; defaults to gemini-3.6-flash,gemini-2.5-flash
    The browser sends a short conversation; we stream plain text back. */
 export const config = { runtime: 'edge' };
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+// Tried in order when the main model is busy or unavailable.
+const FALLBACKS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.6-flash,gemini-2.5-flash')
+  .split(',').map((m) => m.trim()).filter((m) => m && m !== MODEL);
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MAX_MESSAGES = 24;
 const MAX_CHARS = 2000;
@@ -90,19 +96,37 @@ export default async function handler(req) {
     ? `${SYSTEM}\n\nThe person chose to share their recent QuietMind check-ins (mood scale: Rough, Low, Okay, Good, Bright). Use them gently and only when relevant; never recite them back as a list:\n${context}`
     : SYSTEM;
 
-  const upstream = await fetch(`${API}/${encodeURIComponent(MODEL)}:streamGenerateContent?alt=sse`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents,
-      generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
-    }),
-  }).catch(() => null);
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents,
+    generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
+  });
+  const call = (model) =>
+    fetch(`${API}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: payload,
+    }).catch(() => null);
 
-  if (!upstream || !upstream.ok || !upstream.body) {
-    const detail = upstream ? (await upstream.text().catch(() => '')).slice(0, 300) : 'network';
-    return json({ error: 'upstream', status: upstream ? upstream.status : 0, detail }, 502);
+  // Main model (with one quick retry), then fallbacks, when Google reports overload.
+  const plan = [MODEL, MODEL, ...FALLBACKS];
+  let upstream = null;
+  let lastStatus = 0;
+  let lastDetail = 'network';
+  for (let i = 0; i < plan.length; i++) {
+    if (i === 1) await new Promise((r) => setTimeout(r, 700));
+    upstream = await call(plan[i]);
+    if (upstream && upstream.ok && upstream.body) break;
+    lastStatus = upstream ? upstream.status : 0;
+    lastDetail = upstream ? (await upstream.text().catch(() => '')).slice(0, 300) : 'network';
+    upstream = null;
+    // Only overload/server errors (or an unknown model id) are worth trying elsewhere.
+    if (lastStatus && !RETRYABLE.has(lastStatus) && lastStatus !== 404) break;
+  }
+
+  if (!upstream) {
+    const busy = lastStatus === 429 || lastStatus === 503;
+    return json({ error: busy ? 'busy' : 'upstream', status: lastStatus, detail: lastDetail }, busy ? 503 : 502);
   }
 
   // Convert Gemini's SSE stream into a plain text stream of the reply.

@@ -128,6 +128,7 @@
   const FRIENDLY = {
     not_configured: 'The AI companion isn’t switched on for this site yet. (Site owner: add a GEMINI_API_KEY environment variable in Vercel and redeploy.)',
     rate_limited: 'Lots of messages in a short time — let’s take a breath. Try again in a minute. 🌿',
+    busy: 'The AI is very busy right now, so I couldn’t reply. Give it a minute and try again — your message is saved. 🌙',
     offline: 'You seem to be offline. Your message is saved — try again when you’re connected.',
     blocked: 'I want to respond with care, but I can’t answer that one directly. If you’re going through something heavy, please consider reaching out to someone you trust or a crisis line — you deserve support. 🌿',
     generic: 'Something went wrong reaching the companion. Please try again in a moment.',

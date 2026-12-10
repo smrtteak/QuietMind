@@ -1,5 +1,5 @@
 /* QuietMind service worker — offline app shell. */
-const CACHE = 'quietmind-v2.1.0';
+const CACHE = 'quietmind-v2.1.1';
 const SHELL = [
   './',
   'index.html',
