@@ -30,6 +30,8 @@
     return new Promise((res) => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
   }
 
+  QM.confirm = confirmDialog;
+
   const buzz = (ms = 8) => navigator.vibrate && navigator.vibrate(ms);
   const fmtShort = (d) => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const fmtLong = (d) => d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -128,7 +130,7 @@
   /* =========================================================
      Router
      ========================================================= */
-  const VIEWS = ['today', 'patterns', 'breathe', 'settings'];
+  const VIEWS = ['today', 'patterns', 'talk', 'breathe', 'settings'];
   let currentView = null;
   function route() {
     const name = (location.hash.replace(/^#\/?/, '') || 'today').split('?')[0];
@@ -147,7 +149,7 @@
       QM.sky.jump();
       if (view !== 'breathe') Breathe.stop();
     }
-    ({ today: Today.render, patterns: Patterns.render, breathe: Breathe.render, settings: Settings.render })[view]();
+    ({ today: Today.render, patterns: Patterns.render, talk: QM.chat.render, breathe: Breathe.render, settings: Settings.render })[view]();
     observeReveals();
   }
   window.addEventListener('hashchange', route);
@@ -753,6 +755,7 @@
       if (!ok) return;
       S.clearAll();
       S.removePin();
+      QM.chat.clear();
       unlock();
       syncLockBtn();
       toast('QuietMind has been reset');
@@ -775,6 +778,15 @@
     function switchSync(el, on) { el.setAttribute('aria-checked', on); el.classList.toggle('on', on); }
     $('parallaxSwitch').addEventListener('click', () => S.setSetting('parallax', !S.settings().parallax));
     $('nudgeSwitch').addEventListener('click', () => S.setSetting('nudges', !S.settings().nudges));
+    $('chatContextSwitch').addEventListener('click', () => S.setSetting('chatContext', !S.settings().chatContext));
+    $('chatClearBtn').addEventListener('click', async () => {
+      if (!QM.chat.hasHistory()) return toast('No conversation to delete');
+      if (await confirmDialog('Delete conversation?', 'Your conversation with the companion will be removed from this device.', 'Delete')) {
+        QM.chat.clear();
+        toast('Conversation deleted');
+      }
+    });
+    $('chatResetConsent').addEventListener('click', () => { QM.chat.revokeConsent(); location.hash = '#/talk'; });
     let nameT;
     $('nameInput').addEventListener('input', (e) => { clearTimeout(nameT); nameT = setTimeout(() => S.setSetting('name', e.target.value.trim()), 250); });
 
@@ -905,9 +917,10 @@
       r.readAsText(f);
     });
     $('clearAll').addEventListener('click', async () => {
-      if (!S.list().length) return toast('Nothing to clear');
-      if (await confirmDialog('Clear everything?', 'Every reflection on this device will be erased. Consider exporting a backup first. This can’t be undone.', 'Clear everything')) {
+      if (!S.list().length && !QM.chat.hasHistory()) return toast('Nothing to clear');
+      if (await confirmDialog('Clear everything?', 'Every reflection and your companion conversation on this device will be erased. Consider exporting a backup first. This can’t be undone.', 'Clear everything')) {
         S.clearAll();
+        QM.chat.clear();
         Today.load();
         toast('All reflections cleared');
       }
@@ -917,6 +930,7 @@
       const s = S.settings();
       switchSync($('parallaxSwitch'), s.parallax);
       switchSync($('nudgeSwitch'), s.nudges);
+      switchSync($('chatContextSwitch'), !!s.chatContext);
       if (document.activeElement !== $('nameInput')) $('nameInput').value = s.name;
       if (!pad) pinIdle();
       renderReport();

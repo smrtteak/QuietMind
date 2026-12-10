@@ -39,7 +39,7 @@
   ];
   const TAG_BY_ID = Object.fromEntries(TAGS.map((t) => [t.id, t]));
 
-  const DEFAULT_SETTINGS = { theme: 'dark', nudges: false, parallax: true, name: '', autoLock: 5 };
+  const DEFAULT_SETTINGS = { theme: 'dark', nudges: false, parallax: true, name: '', autoLock: 5, chatContext: false };
   const NOTE_MAX = 200;
   const DAY = 86400000;
 

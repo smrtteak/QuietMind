@@ -31,6 +31,13 @@ This is **v2**. It rebuilds the [v1 prototype](https://quiet-mind.base44.app/) a
 - **New:** your mood mix (distribution), weekly rhythm (average by weekday) and "what shapes your days" (tags and their moods)
 - **New:** search all reflections and filter them by mood
 
+### Talk: AI companion (new, powered by Google Gemini)
+- A gentle chat companion for putting feelings into words, with streaming replies, suggested openers and a "New conversation" button
+- Warm, short, non-judgmental replies. It never diagnoses or gives medication advice, and it suggests professional help when that fits.
+- **Safety first:** messages that mention self-harm or suicide show crisis lines straight away, before the AI replies. The AI follows the same safety rules.
+- **Privacy:** an intro explains what's shared before the first message. Conversations are kept only on your device. Your check-ins are shared only if you turn on *Share recent check-ins* in Settings.
+- The Gemini API key stays on the server (`api/chat.js`, a Vercel Edge Function) and never reaches the browser. The function also blocks requests from other websites and limits how fast one visitor can send messages.
+
 ### Breathe (new)
 - Guided breathing orb with three patterns: **Calm** (4 in, 6 out), **Box** (4·4·4·4) and **4·7·8**
 - 1, 3 or 5 minute sessions, with gentle haptics on phones that support them
@@ -58,7 +65,7 @@ Each layer moves at its own rate as you **scroll**. The hills sink and the moon 
 - Installable PWA that works offline (service worker and manifest with app shortcuts)
 - Responsive: a floating pill nav on desktop and a bottom tab bar on phones
 - Accessible: radio-group mood picker with arrow keys, focus rings, live regions and labelled controls
-- Local-first: no accounts, no servers, no analytics. Data lives in `localStorage`.
+- Local-first: no accounts and no analytics. Data lives in `localStorage`. The only thing that leaves your device is what you type on the Talk page.
 
 ---
 
@@ -72,6 +79,16 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000>. Opening `index.html` directly also works, but the offline service worker only runs over `http(s)`.
 
+## Turning on the AI companion
+
+1. Create a Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey).
+2. In Vercel, open the project, go to **Settings → Environment Variables** and add:
+   - `GEMINI_API_KEY`: your key (required)
+   - `GEMINI_MODEL`: optional, defaults to `gemini-3.8-flash`
+3. Redeploy. Without a key, the Talk page explains that the companion isn't switched on yet.
+
+To test locally with the function, run `vercel dev` instead of a static server.
+
 ## Project layout
 
 ```
@@ -81,6 +98,8 @@ js/store.js           storage, dates, moods/tags, PIN hashing, migration
 js/sky.js             the parallax engine (stars, layers, scroll, pointer, tilt)
 js/charts.js          mood chart, mood mix, weekly rhythm
 js/report.js          PDF report (jsPDF) and print view
+js/chat.js            Talk page: chat UI, crisis check, local history
+api/chat.js           Vercel Edge Function that calls Gemini with the server-side key
 js/app.js             router, Today / Patterns / Breathe / Settings, lock screen
 sw.js                 offline cache
 manifest.webmanifest  install metadata

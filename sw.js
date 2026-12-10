@@ -1,5 +1,5 @@
 /* QuietMind service worker — offline app shell. */
-const CACHE = 'quietmind-v2.0.0';
+const CACHE = 'quietmind-v2.1.0';
 const SHELL = [
   './',
   'index.html',
@@ -8,6 +8,7 @@ const SHELL = [
   'js/sky.js',
   'js/charts.js',
   'js/report.js',
+  'js/chat.js',
   'js/app.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
@@ -30,6 +31,7 @@ self.addEventListener('activate', (e) => {
 // Stale-while-revalidate for everything we fetch with GET (app shell, fonts, jsPDF).
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).pathname.includes('/api/')) return;
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(e.request, { ignoreSearch: true });
