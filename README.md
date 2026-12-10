@@ -4,6 +4,8 @@
 
 A gentle daily mood check-in that helps you notice patterns over time, with no streaks, guilt notifications or gamification. Everything stays on your device.
 
+🌙 **Live:** [quietmind.vercel.app](https://quietmind.vercel.app)
+
 This is **v2**. It rebuilds the [v1 prototype](https://quiet-mind.base44.app/) as a refined, dependency-free web app. It keeps everything v1 did, adds a lot more, and runs on a layered **parallax night sky**.
 
 ---
@@ -62,7 +64,7 @@ Each layer moves at its own rate as you **scroll**. The hills sink and the moon 
 
 ## Run it
 
-There's no build step and nothing to install.
+Use it live at **<https://quietmind.vercel.app>**, or run it locally. There's no build step and nothing to install.
 
 ```bash
 python3 -m http.server 8000
